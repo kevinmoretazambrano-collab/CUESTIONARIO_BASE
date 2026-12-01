@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Examen — Sistemas de Bases de Datos Distribuidas</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --primary-soft: #eff6ff;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+      --ok-border: #86efac;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+      --bad-border: #fca5a5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      padding-bottom: 5rem;
+    }
+
+    header.hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #1d4ed8 100%);
+      color: #ffffff;
+      padding: 2rem 1.25rem 3.5rem;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 1rem;
+    }
+
+    .hero-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1.25rem;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #e0f2fe;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0.28rem 0.75rem;
+      border-radius: 999px;
+      margin-bottom: 0.65rem;
+    }
+
+    h1 {
+      font-size: clamp(1.45rem, 3vw, 2.1rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.35rem;
+    }
+
+    .subtitle {
+      color: #cbd5e1;
+      font-size: 0.95rem;
+      max-width: 640px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      padding: 0.62rem 1rem;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-light {
+      background: #ffffff;
+      color: var(--primary-dark);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .btn-light:hover {
+      background: #f8fafc;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+
+    .btn-outline:hover {
+      background: #f8fafc;
+    }
+
+    .scoreboard-wrap {
+      margin-top: -2.2rem;
+      position: sticky;
+      top: 0.6rem;
+      z-index: 30;
+    }
+
+    .scoreboard {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1rem 1.25rem;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 0.85rem;
+    }
+
+    @media (max-width: 780px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .stats-grid .stat-box:last-child {
+        grid-column: span 2;
+      }
+    }
+
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.6rem 0.75rem;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .stat-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin-top: 0.1rem;
+    }
+
+    .stat-ok .stat-value { color: var(--ok); }
+    .stat-bad .stat-value { color: var(--bad); }
+    .stat-rem .stat-value { color: var(--warn); }
+    .stat-score .stat-value { color: var(--primary); }
+
+    .progress-row {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), #0ea5e9);
+      transition: width 0.3s ease;
+    }
+
+    .controls-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1rem 1.25rem;
+      margin-top: 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      align-items: center;
+    }
+
+    .filter-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-right: 0.25rem;
+    }
+
+    .chip {
+      background: #f1f5f9;
+      color: var(--ink);
+      border: 1px solid transparent;
+      padding: 0.42rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .chip:hover {
+      background: #e2e8f0;
+    }
+
+    .chip.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .search-input {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.5rem 0.8rem;
+      font-family: inherit;
+      font-size: 0.88rem;
+      min-width: 220px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+
+    .questions-list {
+      margin-top: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .q-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.25rem 1.35rem;
+      transition: border-color 0.2s ease;
+    }
+
+    .q-card.is-correct {
+      border-color: var(--ok-border);
+      background: linear-gradient(to bottom right, #ffffff, #f8fff9);
+    }
+
+    .q-card.is-wrong {
+      border-color: var(--bad-border);
+      background: linear-gradient(to bottom right, #ffffff, #fffafa);
+    }
+
+    .q-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .q-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .q-num {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-weight: 800;
+      font-size: 0.82rem;
+      padding: 0.22rem 0.6rem;
+      border-radius: 8px;
+    }
+
+    .q-block {
+      background: #f1f5f9;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      padding: 0.22rem 0.65rem;
+      border-radius: 8px;
+    }
+
+    .q-status {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+    }
+
+    .q-status.pending {
+      background: #f1f5f9;
+      color: var(--muted);
+    }
+
+    .q-status.ok {
+      background: var(--ok-bg);
+      color: var(--ok);
+      border: 1px solid var(--ok-border);
+    }
+
+    .q-status.bad {
+      background: var(--bad-bg);
+      color: var(--bad);
+      border: 1px solid var(--bad-border);
+    }
+
+    .q-title {
+      font-size: 1.04rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 0.9rem;
+    }
+
+    .options-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      justify-content: flex-start;
+      background: #f8fafc;
+      color: var(--ink);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 0.72rem 0.95rem;
+      font-size: 0.93rem;
+      font-weight: 500;
+      line-height: 1.45;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: #93c5fd;
+      background: var(--primary-soft);
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .opt-letter {
+      font-weight: 800;
+      color: var(--primary);
+      margin-right: 0.45rem;
+      flex-shrink: 0;
+    }
+
+    .option-btn.selected-correct {
+      background: var(--ok-bg);
+      border-color: var(--ok);
+      color: var(--ok);
+      font-weight: 700;
+    }
+
+    .option-btn.selected-correct .opt-letter {
+      color: var(--ok);
+    }
+
+    .option-btn.selected-wrong {
+      background: var(--bad-bg);
+      border-color: var(--bad);
+      color: var(--bad);
+      font-weight: 700;
+    }
+
+    .option-btn.selected-wrong .opt-letter {
+      color: var(--bad);
+    }
+
+    .option-btn.reveal-correct {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok);
+      font-weight: 600;
+    }
+
+    .feedback-box {
+      margin-top: 0.85rem;
+      padding: 0.8rem 1rem;
+      border-radius: 10px;
+      font-size: 0.89rem;
+      display: none;
+    }
+
+    .feedback-box.show {
+      display: block;
+    }
+
+    .feedback-box.ok {
+      background: var(--ok-bg);
+      border-left: 4px solid var(--ok);
+      color: #14532d;
+    }
+
+    .feedback-box.bad {
+      background: var(--bad-bg);
+      border-left: 4px solid var(--bad);
+      color: #7f1d1d;
+    }
+
+    .feedback-head {
+      font-weight: 800;
+      margin-bottom: 0.25rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      background: var(--card);
+      border: 1px dashed #cbd5e1;
+      border-radius: var(--radius);
+      padding: 2.5rem 1.25rem;
+      color: var(--muted);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #ffffff;
+      border-radius: 16px;
+      max-width: 560px;
+      width: 100%;
+      padding: 1.5rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal h2 {
+      font-size: 1.3rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .modal p.desc {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .summary-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.7rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .summary-item {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem;
+    }
+
+    .summary-item strong {
+      display: block;
+      font-size: 1.25rem;
+    }
+
+    .summary-item span {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      justify-content: flex-end;
+      margin-top: 1rem;
+    }
+
+    @media print {
+      .hero-actions, .controls-panel, .modal-actions, .scoreboard-wrap {
+        position: static;
+      }
+      body {
+        background: #ffffff;
+        padding-bottom: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <div>
+        <span class="badge">Base de Datos II · Evaluación Interactiva</span>
+        <h1>Sistemas de Bases de Datos Distribuidas</h1>
+        <p class="subtitle">
+          Cuestionario completo de 40 preguntas con calificación en tiempo real, conteo de aciertos y errores, y retroalimentación inmediata.
+        </p>
+      </div>
+      <div class="hero-actions">
+        <button type="button" class="btn-light" id="btnResumen">Ver reporte de nota</button>
+        <button type="button" class="btn-ghost" id="btnReiniciar">Reiniciar examen</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="scoreboard-wrap">
+      <section class="scoreboard" aria-label="Marcador de rendimiento">
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">Respondidas</div>
+            <div class="stat-value" id="statAnswered">0 / 40</div>
+          </div>
+          <div class="stat-box stat-ok">
+            <div class="stat-label">Aciertos (Bien)</div>
+            <div class="stat-value" id="statCorrect">0</div>
+          </div>
+          <div class="stat-box stat-bad">
+            <div class="stat-label">Errores (Mal)</div>
+            <div class="stat-value" id="statWrong">0</div>
+          </div>
+          <div class="stat-box stat-rem">
+            <div class="stat-label">Pendientes</div>
+            <div class="stat-value" id="statPending">40</div>
+          </div>
+          <div class="stat-box stat-score">
+            <div class="stat-label">Nota (/10) · Efectividad</div>
+            <div class="stat-value" id="statGrade">0.00 · 0%</div>
+          </div>
+        </div>
+        <div class="progress-row">
+          <span id="progressText">Progreso: 0% completado</span>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <span id="score20Text">Escala /20: 0.00</span>
+        </div>
+      </section>
+    </div>
+
+    <section class="controls-panel" aria-label="Filtros y búsqueda">
+      <div class="filter-group" id="blockFilters">
+        <span class="filter-label">Bloque:</span>
+        <button type="button" class="chip active" data-block="all">Todos (40)</button>
+        <button type="button" class="chip" data-block="Unidad 4 (1-10)">Unidad 4 (1–10)</button>
+        <button type="button" class="chip" data-block="Grupo 1 (11-20)">Grupo 1 (11–20)</button>
+        <button type="button" class="chip" data-block="Grupo #4 (21-30)">Grupo #4 (21–30)</button>
+        <button type="button" class="chip" data-block="Seguridad SGBD (31-40)">Seguridad SGBD (31–40)</button>
+      </div>
+
+      <div class="filter-group" id="statusFilters">
+        <span class="filter-label">Estado:</span>
+        <button type="button" class="chip active" data-status="all">Todas</button>
+        <button type="button" class="chip" data-status="pending">Pendientes</button>
+        <button type="button" class="chip" data-status="correct">Aciertos</button>
+        <button type="button" class="chip" data-status="wrong">Errores</button>
+      </div>
+
+      <input
+        type="search"
+        id="searchInput"
+        class="search-input"
+        placeholder="Buscar palabra clave..."
+        aria-label="Buscar pregunta por palabra clave"
+      />
+    </section>
+
+    <section class="questions-list" id="questionsContainer" aria-live="polite"></section>
+  </main>
+
+  <div class="modal-backdrop" id="summaryModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h2 id="modalTitle">Resumen de Calificación</h2>
+      <p class="desc" id="modalSubtitle">Revisa tu desempeño actual en el simulador de examen.</p>
+
+      <div class="summary-metrics">
+        <div class="summary-item">
+          <strong id="mCorrect">0</strong>
+          <span>Preguntas correctas (Bien)</span>
+        </div>
+        <div class="summary-item">
+          <strong id="mWrong">0</strong>
+          <span>Preguntas incorrectas (Mal)</span>
+        </div>
+        <div class="summary-item">
+          <strong id="mGrade10">0.00 / 10</strong>
+          <span>Calificación sobre 10 puntos</span>
+        </div>
+        <div class="summary-item">
+          <strong id="mGrade20">0.00 / 20</strong>
+          <span>Calificación sobre 20 puntos</span>
+        </div>
+      </div>
+
+      <p id="modalVerdict" style="font-size: 0.92rem; font-weight: 600;"></p>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-outline" id="btnFilterWrongModal">Ver solo errores</button>
+        <button type="button" class="btn-outline" onclick="window.print()">Imprimir / Guardar PDF</button>
+        <button type="button" class="btn-primary" id="btnCloseModal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      // BLOQUE 1: Unidad 4 (1-10)
+      {
+        id: 1,
+        block: "Unidad 4 (1-10)",
+        question: "¿Qué es una base de datos distribuida?",
+        options: [
+          "Una base de datos guardada en un solo servidor muy potente.",
+          "Un conjunto de copias de seguridad almacenadas en discos externos.",
+          "Datos repartidos en varios sitios conectados por una red, que el usuario ve como una sola base.",
+          "Varias bases de datos que no se comunican entre sí."
+        ],
+        answer: 2,
+        justification: "Una base de datos distribuida tiene sus datos repartidos en varios sitios conectados por una red, pero se presenta al usuario como un solo sistema. Una sola base en un servidor sería centralizada, y las copias de seguridad o las bases sin comunicación no forman un sistema distribuido."
+      },
+      {
+        id: 2,
+        block: "Unidad 4 (1-10)",
+        question: "¿Qué significa que un sistema distribuido ofrezca transparencia de ubicación?",
+        options: [
+          "Que el usuario consulta los datos sin necesidad de saber en qué sitio están almacenados.",
+          "Que todos los datos están visibles para cualquier persona en internet.",
+          "Que los datos se guardan siempre en el mismo sitio.",
+          "Que el usuario debe indicar el servidor exacto en cada consulta."
+        ],
+        answer: 0,
+        justification: "La transparencia de ubicación oculta al usuario dónde se encuentran físicamente los datos; él consulta como si todo estuviera en un único lugar. Tener que indicar el servidor en cada consulta es justo lo contrario."
+      },
+      {
+        id: 3,
+        block: "Unidad 4 (1-10)",
+        question: "En una transferencia de $100 de la sede de Quito a la de Guayaquil, el sistema falla después de descontar y antes de abonar. ¿Qué garantiza la atomicidad?",
+        options: [
+          "Que el descuento se conserve y el abono se haga al día siguiente.",
+          "Que el abono se haga dos veces para compensar la falla.",
+          "Que el sistema avise por correo al administrador y deje la operación a medias.",
+          "Que se deshaga todo lo hecho, de modo que el total siga igual que antes."
+        ],
+        answer: 3,
+        justification: "La atomicidad significa «todo o nada». Si la transacción no puede completarse, se revierten los cambios ya hechos y el total entre ambas sedes queda igual que al inicio. Dejar la operación a medias o duplicar el abono rompería la integridad del dinero."
+      },
+      {
+        id: 4,
+        block: "Unidad 4 (1-10)",
+        question: "¿Qué garantiza la propiedad de consistencia?",
+        options: [
+          "Que todas las transacciones se ejecuten a la misma velocidad.",
+          "Que cada transacción lleve la base de un estado válido a otro estado válido, respetando sus reglas.",
+          "Que los datos nunca cambien una vez guardados.",
+          "Que solo exista un usuario conectado a la vez."
+        ],
+        answer: 1,
+        justification: "La consistencia exige que, al terminar una transacción, la base cumpla todas sus reglas (restricciones, llaves, saldos válidos). Pasa de un estado válido a otro estado válido; no tiene que ver con la velocidad ni con el número de usuarios."
+      },
+      {
+        id: 5,
+        block: "Unidad 4 (1-10)",
+        question: "¿Qué describe mejor el aislamiento?",
+        options: [
+          "Que cada sitio de la red trabaje sin conexión con los demás.",
+          "Que los datos se cifren para que nadie pueda leerlos.",
+          "Que dos transacciones simultáneas no se estorben, y el resultado sea como si se hubieran ejecutado una tras otra.",
+          "Que cada usuario tenga su propia copia completa de la base."
+        ],
+        answer: 2,
+        justification: "El aislamiento evita que transacciones concurrentes interfieran entre sí. El resultado final debe ser equivalente a ejecutarlas en serie, una tras otra. No se refiere a cifrado ni a desconectar los sitios."
+      },
+      {
+        id: 6,
+        block: "Unidad 4 (1-10)",
+        question: "¿Qué asegura la durabilidad?",
+        options: [
+          "Que lo confirmado con COMMIT sobreviva a una falla, como un corte de luz.",
+          "Que los datos se borren automáticamente después de un tiempo.",
+          "Que la transacción dure el menor tiempo posible.",
+          "Que el servidor nunca se apague."
+        ],
+        answer: 0,
+        justification: "La durabilidad garantiza que, una vez confirmada una transacción con COMMIT, sus cambios permanecen aunque ocurra una falla posterior, como un corte de luz. Se logra con registros en disco (logs) que permiten recuperar lo confirmado."
+      },
+      {
+        id: 7,
+        block: "Unidad 4 (1-10)",
+        question: "¿Cuál es la diferencia entre un sistema distribuido homogéneo y uno heterogéneo?",
+        options: [
+          "El homogéneo tiene un solo sitio y el heterogéneo tiene varios.",
+          "En el homogéneo todos los sitios usan el mismo SGBD; en el heterogéneo cada sitio puede usar un SGBD distinto.",
+          "El homogéneo guarda datos numéricos y el heterogéneo guarda solo texto.",
+          "El homogéneo no usa red y el heterogéneo sí."
+        ],
+        answer: 1,
+        justification: "En un sistema homogéneo todos los sitios usan el mismo SGBD; en uno heterogéneo cada sitio puede usar un SGBD distinto y se conectan mediante pasarelas (gateways). Ambos pueden tener varios sitios y usar red."
+      },
+      {
+        id: 8,
+        block: "Unidad 4 (1-10)",
+        question: "En un sistema heterogéneo, el mismo pedido (por ejemplo, traer las 3 primeras filas) se escribe distinto según el SGBD. ¿Cuál es la razón?",
+        options: [
+          "Los datos se guardan en idiomas diferentes.",
+          "Cada SGBD solo permite consultas de lectura.",
+          "El lenguaje SQL no funciona en bases distribuidas.",
+          "Cada SGBD tiene su propio dialecto de SQL, por lo que se necesitan conectores o pasarelas que los traduzcan."
+        ],
+        answer: 3,
+        justification: "Aunque todos usan SQL, cada SGBD tiene su dialecto (por ejemplo, LIMIT, TOP o FETCH FIRST para limitar filas). Por eso, en un sistema heterogéneo se necesitan conectores o pasarelas que traduzcan cada pedido al dialecto de cada sitio."
+      },
+      {
+        id: 9,
+        block: "Unidad 4 (1-10)",
+        question: "¿En qué consiste la fragmentación horizontal?",
+        options: [
+          "En dividir una tabla por columnas y guardar cada columna en un servidor.",
+          "En dividir una tabla por filas, por ejemplo, los clientes de Quito en un sitio y los de Guayaquil en otro.",
+          "En copiar la tabla completa en todos los sitios.",
+          "En comprimir la tabla para que ocupe menos espacio."
+        ],
+        answer: 1,
+        justification: "La fragmentación horizontal reparte las filas de una tabla entre sitios según un criterio, como la sede del cliente. Dividir por columnas es fragmentación vertical, y copiar la tabla completa es replicación."
+      },
+      {
+        id: 10,
+        block: "Unidad 4 (1-10)",
+        question: "¿Para qué se usa la replicación en una base de datos distribuida?",
+        options: [
+          "Para eliminar los datos repetidos de todos los sitios.",
+          "Para impedir que los usuarios modifiquen los datos.",
+          "Para mantener copias de los mismos datos en varios sitios, mejorando la disponibilidad y la lectura, pero exigiendo mantener las copias sincronizadas.",
+          "Para convertir una base distribuida en una centralizada."
+        ],
+        answer: 2,
+        justification: "La replicación mantiene copias de los mismos datos en varios sitios. Mejora la disponibilidad (si un sitio cae, otro responde) y la velocidad de lectura, pero obliga a mantener las copias sincronizadas para no perder consistencia."
+      },
+
+      // BLOQUE 2: Grupo 1 (11-20)
+      {
+        id: 11,
+        block: "Grupo 1 (11-20)",
+        question: "¿Qué principio se vulnera si alguien altera registros sin autorización, aunque nadie los consulte?",
+        options: [
+          "Integridad",
+          "Confidencialidad",
+          "Disponibilidad",
+          "Seguridad de red"
+        ],
+        answer: 0,
+        justification: "La integridad garantiza que los datos no sean alterados o modificados de forma no autorizada o corrupta, conservando su exactitud y validez."
+      },
+      {
+        id: 12,
+        block: "Grupo 1 (11-20)",
+        question: "Un bloqueo detiene un pago, pero otras operaciones continúan; ¿qué fallo describe?",
+        options: [
+          "Fallo físico",
+          "Fallo de disco",
+          "Fallo catastrófico",
+          "Fallo lógico"
+        ],
+        answer: 3,
+        justification: "Un bloqueo (como un deadlock o condición lógica de espera) que afecta a una operación o transacción específica sin destruir el hardware corresponde a un fallo lógico."
+      },
+      {
+        id: 13,
+        block: "Grupo 1 (11-20)",
+        question: "Si una organización clasifica datos y usuarios por niveles, ¿qué control encaja mejor?",
+        options: [
+          "Firewall de red",
+          "Seguro informático",
+          "Control obligatorio",
+          "Control discrecional"
+        ],
+        answer: 2,
+        justification: "El control de acceso obligatorio (MAC) clasifica los recursos y usuarios en niveles de seguridad (por ejemplo, público, confidencial, secreto) y aplica políticas centralizadas."
+      },
+      {
+        id: 14,
+        block: "Grupo 1 (11-20)",
+        question: "¿Qué control permite conceder privilegios específicos sobre archivos, registros o campos?",
+        options: [
+          "Plan de contingencia",
+          "Seguridad física",
+          "Control discrecional",
+          "Control obligatorio"
+        ],
+        answer: 2,
+        justification: "El control de acceso discrecional (DAC) permite al propietario o administrador otorgar o revocar permisos específicos (lectura, escritura, ejecución) sobre objetos a usuarios o grupos."
+      },
+      {
+        id: 15,
+        block: "Grupo 1 (11-20)",
+        question: "¿Qué tres ámbitos agrupan la seguridad informática según el tipo de recurso protegido?",
+        options: [
+          "Física, lógica y transaccional",
+          "Usuarios, claves y datos",
+          "Discrecional, obligatoria y física",
+          "Hardware, software y red"
+        ],
+        answer: 3,
+        justification: "Desde la infraestructura tecnológica, la seguridad informática suele agruparse en la protección del hardware, el software y la red."
+      },
+      {
+        id: 16,
+        block: "Grupo 1 (11-20)",
+        question: "Una docente trabaja desde casa; ¿qué herramienta protege su conexión a la red universitaria?",
+        options: [
+          "Una VPN",
+          "Un proxy",
+          "Un firewall físico",
+          "Un módulo HSM"
+        ],
+        answer: 0,
+        justification: "Una Red Privada Virtual (VPN) crea un túnel cifrado y seguro sobre redes públicas para conectar de forma protegida a un usuario remoto con la red institucional."
+      },
+      {
+        id: 17,
+        block: "Grupo 1 (11-20)",
+        question: "¿Qué principio protege los datos frente a consultas de usuarios no autorizados?",
+        options: [
+          "Confidencialidad",
+          "Disponibilidad",
+          "Integridad",
+          "Continuidad"
+        ],
+        answer: 0,
+        justification: "La confidencialidad asegura que la información solo sea accesible y legible para las personas, procesos o sistemas debidamente autorizados."
+      },
+      {
+        id: 18,
+        block: "Grupo 1 (11-20)",
+        question: "Una consulta revela salarios a usuarios sin permiso; ¿qué principio de seguridad falló?",
+        options: [
+          "Confidencialidad",
+          "Transferencia de riesgo",
+          "Disponibilidad",
+          "Integridad"
+        ],
+        answer: 0,
+        justification: "Exponer información restringida (como salarios) a usuarios sin autorización es una brecha de confidencialidad."
+      },
+      {
+        id: 19,
+        block: "Grupo 1 (11-20)",
+        question: "¿Qué principio busca que los servicios autorizados sigan accesibles cuando se necesitan?",
+        options: [
+          "Integridad",
+          "Acceso discrecional",
+          "Confidencialidad",
+          "Disponibilidad"
+        ],
+        answer: 3,
+        justification: "La disponibilidad garantiza que los datos, sistemas y servicios estén operativos y accesibles de manera oportuna para los usuarios autorizados."
+      },
+      {
+        id: 20,
+        block: "Grupo 1 (11-20)",
+        question: "Si una base de datos está intacta pero nadie puede acceder, ¿qué objetivo quedó comprometido?",
+        options: [
+          "Control discrecional",
+          "Confidencialidad",
+          "Disponibilidad",
+          "Integridad"
+        ],
+        answer: 2,
+        justification: "Aunque los datos no se hayan alterado (integridad) ni filtrado (confidencialidad), si nadie puede acceder a ellos cuando se requieren, se afecta la disponibilidad."
+      },
+
+      // BLOQUE 3: Grupo #4 (21-30)
+      {
+        id: 21,
+        block: "Grupo #4 (21-30)",
+        question: "¿Qué es la replicación de datos?",
+        options: [
+          "Es el proceso de organizar los datos en diferentes tablas para facilitar su consulta.",
+          "Es el proceso de crear copias de los datos en diferentes servidores para mantener la información disponible.",
+          "Es el proceso de eliminar registros duplicados de una base de datos.",
+          "Es el proceso de trasladar toda la información a un único servidor."
+        ],
+        answer: 1,
+        justification: "La replicación consiste en crear y mantener copias de los datos en distintos nodos o servidores para mejorar la disponibilidad, tolerancia a fallos y acceso local."
+      },
+      {
+        id: 22,
+        block: "Grupo #4 (21-30)",
+        question: "¿Qué significa que una base de datos esté totalmente replicada?",
+        options: [
+          "Que cada servidor almacena solamente una parte de la información.",
+          "Que los datos se encuentran distribuidos sin mantener copias adicionales.",
+          "Que todos los servidores mantienen una copia completa de la base de datos.",
+          "Que la información se almacena únicamente en el servidor principal."
+        ],
+        answer: 2,
+        justification: "En la replicación total (o completa), cada sitio o servidor de la red almacena una copia íntegra de toda la base de datos."
+      },
+      {
+        id: 23,
+        block: "Grupo #4 (21-30)",
+        question: "¿Cuál es la diferencia entre replicación total y parcial?",
+        options: [
+          "La replicación total distribuye los datos sin copiarlos, mientras que la parcial elimina los registros innecesarios.",
+          "La replicación total mantiene copias completas de los datos, mientras que la parcial replica solamente determinados fragmentos.",
+          "La replicación total utiliza un servidor y la parcial necesita eliminar información.",
+          "Ambas permiten almacenar exactamente los mismos datos en todos los servidores."
+        ],
+        answer: 1,
+        justification: "La replicación total copia toda la base en cada nodo, mientras que la replicación parcial replica únicamente ciertos fragmentos o tablas según las necesidades de cada sitio."
+      },
+      {
+        id: 24,
+        block: "Grupo #4 (21-30)",
+        question: "¿Qué sucede en una base de datos no replicada o particionada?",
+        options: [
+          "Todos los servidores mantienen una copia completa de la información.",
+          "Los datos se duplican automáticamente en todos los nodos.",
+          "La información se almacena en diferentes particiones o servidores, sin que todos tengan una copia completa.",
+          "La base de datos pierde la capacidad de realizar consultas."
+        ],
+        answer: 2,
+        justification: "En un esquema no replicado (particionado/fragmentado), los datos se dividen entre los nodos sin duplicarse en todos, reduciendo el costo de almacenamiento y sincronización."
+      },
+      {
+        id: 25,
+        block: "Grupo #4 (21-30)",
+        question: "¿Qué función cumple el Parsing y traducción?",
+        options: [
+          "Se encarga de almacenar los resultados de las consultas realizadas por los usuarios.",
+          "Analiza la consulta SQL, comprueba su estructura y la transforma en una representación que el sistema pueda procesar.",
+          "Distribuye automáticamente los datos entre todos los servidores.",
+          "Se encarga de eliminar las consultas que contienen errores."
+        ],
+        answer: 1,
+        justification: "El parsing y traducción verifica la sintaxis y semántica de la consulta SQL y la convierte en una estructura interna (como un árbol o álgebra relacional) para su optimización y ejecución."
+      },
+      {
+        id: 26,
+        block: "Grupo #4 (21-30)",
+        question: "¿Para qué sirve la optimización de consultas?",
+        options: [
+          "Para aumentar la cantidad de información almacenada en cada tabla.",
+          "Para modificar los datos antes de mostrarlos al usuario.",
+          "Para seleccionar el plan de ejecución más eficiente, reduciendo el tiempo y los recursos utilizados.",
+          "Para evitar que los usuarios realicen consultas simultáneamente."
+        ],
+        answer: 2,
+        justification: "El optimizador evalúa estrategias alternativas y elige el plan de ejecución con menor costo (tiempo de respuesta, E/S, CPU y transmisión en red)."
+      },
+      {
+        id: 27,
+        block: "Grupo #4 (21-30)",
+        question: "¿Qué se realiza en la generación de código?",
+        options: [
+          "Se diseñan las tablas y relaciones de la base de datos.",
+          "Se convierten los resultados de las consultas en archivos de respaldo.",
+          "Se generan las instrucciones necesarias para ejecutar el plan de consulta seleccionado.",
+          "Se eliminan las operaciones que utilizan demasiada memoria."
+        ],
+        answer: 2,
+        justification: "En la generación de código se producen las instrucciones o comandos ejecutables correspondientes al plan de consulta elegido para ser corridos en los nodos."
+      },
+      {
+        id: 28,
+        block: "Grupo #4 (21-30)",
+        question: "¿Qué significa la ejecución paralela?",
+        options: [
+          "Ejecutar todas las consultas de manera individual y en orden.",
+          "Distribuir diferentes operaciones entre varios procesadores o nodos para realizarlas al mismo tiempo.",
+          "Guardar los resultados de una consulta en un solo servidor.",
+          "Detener temporalmente las operaciones mientras se actualizan los datos."
+        ],
+        answer: 1,
+        justification: "La ejecución paralela divide tareas o subconsultas entre múltiples procesadores o nodos para ejecutarlas de forma concurrente y disminuir el tiempo total."
+      },
+      {
+        id: 29,
+        block: "Grupo #4 (21-30)",
+        question: "¿Qué es el costo de transmisión entre nodos?",
+        options: [
+          "Es la cantidad de espacio que ocupa una tabla dentro de la base de datos.",
+          "Es el tiempo y los recursos que se necesitan para enviar información entre diferentes nodos de una red.",
+          "Es el proceso de calcular el número de usuarios conectados.",
+          "Es el costo de almacenar copias de seguridad en un servidor."
+        ],
+        answer: 1,
+        justification: "En bases de datos distribuidas, enviar datos intermedios y resultados por la red consume ancho de banda y latencia, lo que constituye el costo de transmisión entre nodos."
+      },
+      {
+        id: 30,
+        block: "Grupo #4 (21-30)",
+        question: "¿Para qué sirve el procesamiento de intersección simple?",
+        options: [
+          "Para combinar todos los registros de diferentes tablas sin aplicar condiciones.",
+          "Para identificar y recuperar los elementos que aparecen en común entre dos o más conjuntos de datos.",
+          "Para ordenar los registros según su fecha de creación.",
+          "Para dividir la información en diferentes servidores y evitar duplicaciones."
+        ],
+        answer: 1,
+        justification: "La intersección obtiene únicamente los registros o elementos coincidentes presentes en ambos conjuntos de datos comparados."
+      },
+
+      // BLOQUE 4: Seguridad SGBD (31-40)
+      {
+        id: 31,
+        block: "Seguridad SGBD (31-40)",
+        question: "¿Cómo se llama al mecanismo que restringe la entrada al SGBD mediante usuarios y contraseñas?",
+        options: [
+          "Control de acceso",
+          "Control de inferencia",
+          "Control de flujo",
+          "Control de auditoría"
+        ],
+        answer: 0,
+        justification: "El control de acceso regula quién puede conectarse al SGBD y qué operaciones puede realizar tras verificar su identidad (autenticación) y permisos (autorización)."
+      },
+      {
+        id: 32,
+        block: "Seguridad SGBD (31-40)",
+        question: "¿Quién es la autoridad central de seguridad?",
+        options: [
+          "DSA",
+          "DBA",
+          "DA",
+          "DDA"
+        ],
+        answer: 1,
+        justification: "El Administrador de Base de Datos (DBA) actúa como autoridad central en la administración de cuentas, roles, privilegios y políticas de seguridad dentro del SGBD."
+      },
+      {
+        id: 33,
+        block: "Seguridad SGBD (31-40)",
+        question: "¿Cuál de las siguientes opciones es una responsabilidad del DBA?",
+        options: [
+          "El diseño de la interfaz.",
+          "Asignar privilegios.",
+          "La instalación del sistema.",
+          "El desarrollo de la aplicación."
+        ],
+        answer: 1,
+        justification: "Asignar (y revocar) privilegios de acceso sobre tablas, vistas o procedimientos es una función clásica de administración y seguridad del DBA."
+      },
+      {
+        id: 34,
+        block: "Seguridad SGBD (31-40)",
+        question: "¿Qué son los privilegios?",
+        options: [
+          "Es el permiso para acceder y modificar los datos de una base de datos.",
+          "Es la capacidad de realizar copias de seguridad de la información.",
+          "Es el derecho de qué acciones y datos puede manipular cada usuario.",
+          "Es la responsabilidad de mantener actualizado el sistema de base de datos."
+        ],
+        answer: 2,
+        justification: "Los privilegios definen exactamente qué acciones (SELECT, INSERT, UPDATE, DELETE, EXECUTE, etc.) y sobre qué objetos o datos puede ejecutar un usuario."
+      },
+      {
+        id: 35,
+        block: "Seguridad SGBD (31-40)",
+        question: "¿Qué es un rol?",
+        options: [
+          "Un conjunto agrupado de privilegios bajo un nombre.",
+          "Un usuario con acceso total a la base de datos.",
+          "Un programa encargado de almacenar información.",
+          "Un mecanismo para cifrar los datos."
+        ],
+        answer: 0,
+        justification: "Un rol agrupa uno o varios privilegios bajo un nombre lógico para asignarlos o revocarlos fácilmente a múltiples usuarios."
+      },
+      {
+        id: 36,
+        block: "Seguridad SGBD (31-40)",
+        question: "¿Qué puede hacer un Visitante?",
+        options: [
+          "Acceder a cualquiera de los aspectos del sistema.",
+          "Leer o buscar en los contenidos.",
+          "Gestionar a los usuarios y todos los contenidos.",
+          "Generar algún tipo de contenido."
+        ],
+        answer: 1,
+        justification: "Por principio de menor privilegio, un perfil de visitante se limita habitualmente a consultar, leer o buscar contenidos públicos o permitidos, sin administrar ni alterar el sistema."
+      },
+      {
+        id: 37,
+        block: "Seguridad SGBD (31-40)",
+        question: "¿Cuál de las siguientes opciones corresponde a una estrategia de seguridad?",
+        options: [
+          "Uso de vistas y funciones.",
+          "Uso de contraseñas compartidas.",
+          "Acceso libre a todos los usuarios.",
+          "Eliminación de los controles de seguridad."
+        ],
+        answer: 0,
+        justification: "El uso de vistas y funciones permite exponer solo las columnas o cálculos necesarios y ocultar información sensible de las tablas base."
+      },
+      {
+        id: 38,
+        block: "Seguridad SGBD (31-40)",
+        question: "¿Qué opción corresponde a los tipos de encriptación?",
+        options: [
+          "Pública y privada.",
+          "Manual y automática.",
+          "Interna y externa.",
+          "Simétrica y Asimétrica."
+        ],
+        answer: 3,
+        justification: "La criptografía se clasifica principalmente en encriptación simétrica (misma clave para cifrar y descifrar) y asimétrica (par de claves pública y privada)."
+      },
+      {
+        id: 39,
+        block: "Seguridad SGBD (31-40)",
+        question: "¿Qué caracteriza al algoritmo AES?",
+        options: [
+          "Cifrado reversible.",
+          "No permite recuperar los datos originales.",
+          "Utiliza dos claves.",
+          "Solo descifra."
+        ],
+        answer: 0,
+        justification: "AES (Advanced Encryption Standard) es un algoritmo de cifrado simétrico reversible: con la clave correcta permite recuperar el texto plano original."
+      },
+      {
+        id: 40,
+        block: "Seguridad SGBD (31-40)",
+        question: "¿En cuántos caracteres transforma cualquier entrada el algoritmo MD5?",
+        options: [
+          "15",
+          "17",
+          "32",
+          "40"
+        ],
+        answer: 2,
+        justification: "MD5 produce un hash de 128 bits, que en representación hexadecimal estándar corresponde a exactamente 32 caracteres."
+      }
+    ];
+
+    const LETTERS = ["A", "B", "C", "D"];
+    let state = {
+      answers: {}, // questionId -> selectedOptionIndex
+      blockFilter: "all",
+      statusFilter: "all",
+      search: ""
+    };
+
+    const questionsContainer = document.getElementById("questionsContainer");
+    const searchInput = document.getElementById("searchInput");
+    const summaryModal = document.getElementById("summaryModal");
+
+    function getQuestionStatus(qId) {
+      if (!(qId in state.answers)) return "pending";
+      const q = QUESTIONS.find(item => item.id === qId);
+      return state.answers[qId] === q.answer ? "correct" : "wrong";
+    }
+
+    function updateScoreboard() {
+      const total = QUESTIONS.length;
+      let correct = 0;
+      let wrong = 0;
+
+      for (const q of QUESTIONS) {
+        const st = getQuestionStatus(q.id);
+        if (st === "correct") correct++;
+        else if (st === "wrong") wrong++;
+      }
+
+      const answered = correct + wrong;
+      const pending = total - answered;
+      const grade10 = ((correct / total) * 10).toFixed(2);
+      const grade20 = ((correct / total) * 20).toFixed(2);
+      const accuracy = answered > 0 ? Math.round((correct / answered) * 100) : 0;
+      const progressPct = Math.round((answered / total) * 100);
+
+      document.getElementById("statAnswered").textContent = `${answered} / ${total}`;
+      document.getElementById("statCorrect").textContent = correct;
+      document.getElementById("statWrong").textContent = wrong;
+      document.getElementById("statPending").textContent = pending;
+      document.getElementById("statGrade").textContent = `${grade10} · ${accuracy}%`;
+
+      document.getElementById("progressText").textContent = `Progreso: ${progressPct}% completado`;
+      document.getElementById("progressFill").style.width = `${progressPct}%`;
+      document.getElementById("score20Text").textContent = `Escala /20: ${grade20}`;
+    }
+
+    function selectOption(qId, optIdx) {
+      if (qId in state.answers) return; // Evita cambiar una vez respondida
+      state.answers[qId] = optIdx;
+      updateScoreboard();
+      renderQuestions();
+    }
+
+    function renderQuestions() {
+      const term = state.search.trim().toLowerCase();
+
+      const filtered = QUESTIONS.filter(q => {
+        const matchesBlock = state.blockFilter === "all" || q.block === state.blockFilter;
+        const st = getQuestionStatus(q.id);
+        const matchesStatus = state.statusFilter === "all" || st === state.statusFilter;
+        const matchesSearch =
+          !term ||
+          q.question.toLowerCase().includes(term) ||
+          q.options.some(o => o.toLowerCase().includes(term)) ||
+          q.justification.toLowerCase().includes(term);
+
+        return matchesBlock && matchesStatus && matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        questionsContainer.innerHTML = `
+          <div class="empty-state">
+            <p style="font-weight: 700; margin-bottom: 0.35rem;">No hay preguntas que coincidan con el filtro actual.</p>
+            <p style="font-size: 0.88rem;">Prueba cambiando el bloque, el estado o limpiando la búsqueda.</p>
+          </div>
+        `;
+        return;
+      }
+
+      questionsContainer.innerHTML = filtered.map(q => {
+        const hasAnswered = q.id in state.answers;
+        const chosen = state.answers[q.id];
+        const isCorrect = hasAnswered && chosen === q.answer;
+        const status = getQuestionStatus(q.id);
+
+        let cardClass = "q-card";
+        let badgeHtml = `<span class="q-status pending">Pendiente</span>`;
+        if (status === "correct") {
+          cardClass += " is-correct";
+          badgeHtml = `<span class="q-status ok">✓ Bien</span>`;
+        } else if (status === "wrong") {
+          cardClass += " is-wrong";
+          badgeHtml = `<span class="q-status bad">✕ Mal</span>`;
+        }
+
+        const optionsHtml = q.options.map((optText, idx) => {
+          let btnClass = "option-btn";
+          let mark = "";
+
+          if (hasAnswered) {
+            if (idx === chosen && idx === q.answer) {
+              btnClass += " selected-correct";
+              mark = " ✓";
+            } else if (idx === chosen && idx !== q.answer) {
+              btnClass += " selected-wrong";
+              mark = " ✕";
+            } else if (idx === q.answer) {
+              btnClass += " reveal-correct";
+              mark = " (Correcta)";
+            }
+          }
+
+          return `
+            <button
+              type="button"
+              class="${btnClass}"
+              ${hasAnswered ? "disabled" : `onclick="selectOption(${q.id}, ${idx})"`}
+            >
+              <span class="opt-letter">${LETTERS[idx]})</span>
+              <span>${optText}${mark}</span>
+            </button>
+          `;
+        }).join("");
+
+        const correctLetter = LETTERS[q.answer];
+        const feedbackHtml = hasAnswered
+          ? `
+            <div class="feedback-box show ${isCorrect ? "ok" : "bad"}">
+              <div class="feedback-head">
+                ${isCorrect
+                  ? "¡Respuesta correcta!"
+                  : `Respuesta incorrecta. La opción correcta es ${correctLetter}).`}
+              </div>
+              <div>${q.justification}</div>
+            </div>
+          `
+          : `<div class="feedback-box"></div>`;
+
+        return `
+          <article class="${cardClass}">
+            <div class="q-top">
+              <div class="q-meta">
+                <span class="q-num">Pregunta ${q.id}</span>
+                <span class="q-block">${q.block}</span>
+              </div>
+              ${badgeHtml}
+            </div>
+            <h3 class="q-title">${q.question}</h3>
+            <div class="options-grid">${optionsHtml}</div>
+            ${feedbackHtml}
+          </article>
+        `;
+      }).join("");
+    }
+
+    // Filtros por bloque
+    document.querySelectorAll("#blockFilters .chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#blockFilters .chip").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.blockFilter = btn.dataset.block;
+        renderQuestions();
+      });
+    });
+
+    // Filtros por estado
+    function setStatusFilter(status) {
+      state.statusFilter = status;
+      document.querySelectorAll("#statusFilters .chip").forEach(b => {
+        b.classList.toggle("active", b.dataset.status === status);
+      });
+      renderQuestions();
+    }
+
+    document.querySelectorAll("#statusFilters .chip").forEach(btn => {
+      btn.addEventListener("click", () => setStatusFilter(btn.dataset.status));
+    });
+
+    // Búsqueda
+    searchInput.addEventListener("input", e => {
+      state.search = e.target.value;
+      renderQuestions();
+    });
+
+    // Reiniciar
+    document.getElementById("btnReiniciar").addEventListener("click", () => {
+      if (Object.keys(state.answers).length === 0) return;
+      if (confirm("¿Deseas borrar todas tus respuestas y empezar el examen desde cero?")) {
+        state.answers = {};
+        updateScoreboard();
+        renderQuestions();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+
+    // Modal de resumen
+    document.getElementById("btnResumen").addEventListener("click", () => {
+      const total = QUESTIONS.length;
+      let correct = 0;
+      let wrong = 0;
+
+      for (const q of QUESTIONS) {
+        const st = getQuestionStatus(q.id);
+        if (st === "correct") correct++;
+        else if (st === "wrong") wrong++;
+      }
+
+      const answered = correct + wrong;
+      const grade10 = ((correct / total) * 10).toFixed(2);
+      const grade20 = ((correct / total) * 20).toFixed(2);
+
+      document.getElementById("mCorrect").textContent = correct;
+      document.getElementById("mWrong").textContent = wrong;
+      document.getElementById("mGrade10").textContent = `${grade10} / 10`;
+      document.getElementById("mGrade20").textContent = `${grade20} / 20`;
+      document.getElementById("modalSubtitle").textContent =
+        `Has respondido ${answered} de ${total} preguntas (${total - answered} pendientes).`;
+
+      const verdictEl = document.getElementById("modalVerdict");
+      if (answered === 0) {
+        verdictEl.style.color = "#475569";
+        verdictEl.textContent = "Aún no has seleccionado opciones. Responde las preguntas para calcular tu nota.";
+      } else if (parseFloat(grade10) >= 7) {
+        verdictEl.style.color = "#15803d";
+        verdictEl.textContent = `¡Buen rendimiento! Llevas ${correct} aciertos y ${wrong} errores.`;
+      } else {
+        verdictEl.style.color = "#b91c1c";
+        verdictEl.textContent = `Llevas ${correct} aciertos y ${wrong} errores. Revisa las justificaciones de las preguntas fallidas.`;
+      }
+
+      summaryModal.classList.add("open");
+    });
+
+    document.getElementById("btnCloseModal").addEventListener("click", () => {
+      summaryModal.classList.remove("open");
+    });
+
+    document.getElementById("btnFilterWrongModal").addEventListener("click", () => {
+      summaryModal.classList.remove("open");
+      setStatusFilter("wrong");
+    });
+
+    summaryModal.addEventListener("click", e => {
+      if (e.target === summaryModal) {
+        summaryModal.classList.remove("open");
+      }
+    });
+
+    // Inicialización
+    updateScoreboard();
+    renderQuestions();
+  </script>
+</body>
+</html>
